@@ -16,6 +16,8 @@
     mode: '0644'
 
 - name: Install local RPM
-  ansible.builtin.package:
+  ansible.builtin.dnf:
     name: "{{ _package.tmp_dir }}/{{ _package.local_path | basename }}"
     state: present
+    disablerepo: "{{ package_repo_disabled }}"
+    enablerepo: "{{ package_repo_enabled }}"

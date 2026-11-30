@@ -4,6 +4,8 @@
     that: _package.name | length > 0
 
 - name: Install package from repository
-  ansible.builtin.package:
+  ansible.builtin.dnf:
     name: "{{ _package.name ~ '-' ~ _package.version if _package.version | length > 0 else _package.name }}"
     state: "{{ _package.state }}"
+    disablerepo: "{{ package_repo_disabled }}"
+    enablerepo: "{{ package_repo_enabled }}"

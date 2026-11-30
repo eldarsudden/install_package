@@ -29,6 +29,8 @@
     name: "{{ _package.tmp_dir }}/package.rpm"
     state: present
     disable_gpg_check: "{{ _package.disable_gpg_check }}"
+    disablerepo: "{{ package_repo_disabled }}"
+    enablerepo: "{{ package_repo_enabled }}"
   when: not ansible_check_mode
 
 - name: Explain URL package check mode

@@ -124,6 +124,46 @@ Each package object can override these settings using the field in the second co
 | `package_disable_gpg_check` | `disable_gpg_check` | `false` | Disable GPG signature checks for the DNF transaction when installing a URL RPM, including dependencies. |
 | `package_checksum` | `checksum` | `""` | Optional `get_url` checksum, such as `sha256:<digest>`; applies to URL downloads. |
 
+### Repository selection
+
+These role-wide settings apply to repository installs and dependency resolution for
+local and URL RPM installs:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `package_repo_disabled` | `[]` | Repository IDs or patterns to disable for the installation transaction. |
+| `package_repo_enabled` | `[]` | Repository IDs or patterns to enable for the installation transaction. |
+
+For an airgap environment, disable all repositories and enable only internal ones:
+
+```yaml
+package_repo_disabled:
+  - '*'
+package_repo_enabled:
+  - internal-baseos
+  - internal-appstream
+```
+
+To allow only one repository, combine the disable wildcard with its explicit ID:
+
+```yaml
+package_repo_disabled:
+  - '*'
+package_repo_enabled:
+  - internal-baseos
+```
+
+Both settings can be passed together: DNF disables all repositories, then enables
+`internal-baseos` for the installation transaction. Add other internal repository
+IDs to `package_repo_enabled` if they are needed for dependencies. DNF's `exclude`
+option excludes packages, not repositories.
+
+Replace these example IDs with repositories already configured on the host. Both
+lists are empty by default, preserving the host's repository selection. These
+settings do not modify `.repo` files. Installation requires a working DNF backend.
+For URL RPMs, `package_url` must also point to an accessible internal endpoint;
+repository selection does not restrict the download URL.
+
 ## Examples
 
 ### Replace the default packages
@@ -241,7 +281,7 @@ Leave both credentials empty for anonymous access, or supply both for HTTP Basic
 ## Operational notes
 
 - With `--check`, URL package settings are validated and staging directory creation is previewed, but RPM downloads and URL package installation are skipped with an explanatory message. This does not verify URL access, RPM contents, or dependencies. Run without `--check` to download and install the RPM.
-- Repository and local package operations use `ansible.builtin.package`; URL RPM installation uses `ansible.builtin.dnf`. RPM path support and dependency resolution depend on the package manager.
+- Package installation uses `ansible.builtin.dnf`; removal uses `ansible.builtin.package`.
 - `latest` applies to repository installs. Local and URL RPM installs always use `present`; `version` is used only for repository installs.
 - Local RPMs are staged under their original filename. URL RPMs are staged as `package.rpm` in the selected `tmp_dir`; sequential URL entries using the same directory reuse that path.
 - Staged RPM files remain on the managed host after installation.
