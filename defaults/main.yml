@@ -19,6 +19,8 @@ package_state: present
 package_source: repo
 package_repo_disabled: []
 package_repo_enabled: []
+package_repo_disabled_keep: false
+package_repo_enabled_keep: false
 package_local_path: ""
 package_url: ""
 package_url_username: ""

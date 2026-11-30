@@ -9,6 +9,25 @@
       - packages_merge_defaults | type_debug == 'bool'
     fail_msg: packages and packages_defaults must be lists (packages may be null), and packages_merge_defaults must be a boolean
 
+- name: Validate repository settings
+  ansible.builtin.assert:
+    that:
+      - package_repo_disabled is sequence and package_repo_disabled is not string and package_repo_disabled is not mapping
+      - package_repo_enabled is sequence and package_repo_enabled is not string and package_repo_enabled is not mapping
+      - package_repo_disabled | select('string') | list | length == package_repo_disabled | length
+      - package_repo_enabled | select('string') | list | length == package_repo_enabled | length
+      - package_repo_disabled_keep | type_debug == 'bool'
+      - package_repo_enabled_keep | type_debug == 'bool'
+    fail_msg: Repository selections must be lists of strings and keep flags must be booleans
+
+- name: Persist repository selection
+  package_repo_state:
+    disabled: "{{ package_repo_disabled if package_repo_disabled_keep else [] }}"
+    enabled: "{{ package_repo_enabled if package_repo_enabled_keep else [] }}"
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - package_repo_disabled_keep or package_repo_enabled_keep
+
 - name: Manage packages
   ansible.builtin.include_tasks: package.yml
   loop: "{{ _packages_to_manage }}"
