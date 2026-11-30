@@ -98,10 +98,29 @@ packages_defaults:
 List behavior:
 
 - `packages_merge_defaults: false`: process only `packages`. An empty list does nothing.
-- `packages_merge_defaults: true`: process base entries whose names do not appear in `packages`, then process `packages` in its original order. An empty list processes only the base list.
+- `packages_merge_defaults: true`: combine base entries whose names do not appear in `packages` with `packages`. An empty list uses only the base list.
 - `packages: null`: process one package using the `package_*` variables, regardless of the merge option.
 
 In merge mode, an inventory entry replaces the entire base entry with the same name. Omitted object fields inherit the corresponding `package_*` variables, not fields from the replaced base entry. Duplicate entries within `packages` are still processed individually.
+
+After combining the lists, URL installs (`source: url`, including inherited
+`package_source: url`) run first. Repository installs, local RPM installs, and
+removals follow. The original order is preserved within each group. Entries with
+`state: absent` are removals and do not receive URL installation priority.
+
+For example, this installs `agent.rpm` before `curl` and `git`:
+
+```yaml
+packages:
+  - curl
+  - source: url
+    url: https://nexus.example.com/repository/rpm/agent.rpm
+  - git
+```
+
+Persistent repository settings, when requested, still run before all package
+operations. Install the RPM containing repository definitions in a separate,
+earlier invocation if those definitions are needed for persistent selection.
 
 A host-level `packages` list replaces a group-level list according to Ansible variable precedence. The merge option combines the resulting list with `packages_defaults`; it does not combine host and group lists.
 

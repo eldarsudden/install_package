@@ -30,13 +30,26 @@
 
 - name: Manage packages
   ansible.builtin.include_tasks: package.yml
-  loop: "{{ _packages_to_manage }}"
+  loop: "{{ _packages_ordered }}"
   loop_control:
     loop_var: _install_package_item
     label: >-
       {{ _install_package_item.name | default('package')
          if _install_package_item is mapping else _install_package_item }}
   vars:
+    _packages_ordered: >-
+      {%- set urls = [] -%}
+      {%- set other = [] -%}
+      {%- for entry in _packages_to_manage -%}
+      {%- set source = entry.source | default(package_source) if entry is mapping else package_source -%}
+      {%- set state = entry.state | default(package_state) if entry is mapping else package_state -%}
+      {%- if source == 'url' and state != 'absent' -%}
+      {%- set _ = urls.append(entry) -%}
+      {%- else -%}
+      {%- set _ = other.append(entry) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ urls + other }}
     _packages_to_manage: >-
       {%- if packages is none -%}
       {{ [{}] }}
