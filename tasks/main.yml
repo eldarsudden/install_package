@@ -29,14 +29,28 @@
     - package_repo_disabled_keep or package_repo_enabled_keep
 
 - name: Manage packages
-  ansible.builtin.include_tasks: package.yml
-  loop: "{{ _packages_ordered }}"
+  ansible.builtin.include_tasks: batch.yml
+  loop: "{{ _package_batches }}"
   loop_control:
-    loop_var: _install_package_item
-    label: >-
-      {{ _install_package_item.name | default('package')
-         if _install_package_item is mapping else _install_package_item }}
+    loop_var: _install_package_batch
+    label: "{{ _install_package_batch['items'] | length }} package(s)"
   vars:
+    _install_package_item: "{{ _install_package_batch['items'][0] }}"
+    _package_batches: >-
+      {%- set batches = [] -%}
+      {%- for entry in _packages_ordered -%}
+      {%- set source = entry.source | default(package_source) if entry is mapping else package_source -%}
+      {%- set state = entry.state | default(package_state) if entry is mapping else package_state -%}
+      {%- set name = entry.name | default(package_name) if entry is mapping else entry -%}
+      {%- set repo = source == 'repo' and state in ['present', 'latest'] -%}
+      {%- if repo and batches and batches[-1]['repo'] and batches[-1]['state'] == state and name not in batches[-1]['names'] -%}
+      {%- set _ = batches[-1]['items'].append(entry) -%}
+      {%- set _ = batches[-1]['names'].append(name) -%}
+      {%- else -%}
+      {%- set _ = batches.append({'items': [entry], 'names': [name], 'state': state, 'repo': repo}) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ batches }}
     _packages_ordered: >-
       {%- set urls = [] -%}
       {%- set other = [] -%}

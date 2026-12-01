@@ -1,11 +1,33 @@
 ---
-- name: Require repository package name
+- name: Validate repository packages
   ansible.builtin.assert:
-    that: _package.name | length > 0
+    that:
+      - ansible_facts['os_family'] == 'RedHat'
+      - _repo_entry is string or _repo_entry is mapping
+      - _repo_package.name is string and _repo_package.name | length > 0
+      - _repo_package.version is string
+    fail_msg: Repository packages require a name and a string version on a RedHat host
+  loop: "{{ _install_package_batch['items'] }}"
+  loop_control:
+    loop_var: _repo_entry
+  vars:
+    _repo_package: >-
+      {{ {'name': package_name, 'version': package_version} |
+         combine(_repo_entry if _repo_entry is mapping else {'name': _repo_entry}) }}
+  no_log: true
 
-- name: Install package from repository
+- name: Install packages from repositories
   ansible.builtin.dnf:
-    name: "{{ _package.name ~ '-' ~ _package.version if _package.version | length > 0 else _package.name }}"
-    state: "{{ _package.state }}"
+    name: "{{ _repo_names }}"
+    state: "{{ _install_package_batch['state'] }}"
     disablerepo: "{{ package_repo_disabled }}"
     enablerepo: "{{ package_repo_enabled }}"
+  vars:
+    _repo_names: >-
+      {%- set names = [] -%}
+      {%- for entry in _install_package_batch['items'] -%}
+      {%- set name = entry.name | default(package_name) if entry is mapping else entry -%}
+      {%- set version = entry.version | default(package_version) if entry is mapping else package_version -%}
+      {%- set _ = names.append(name ~ '-' ~ version if version | length > 0 else name) -%}
+      {%- endfor -%}
+      {{ names }}

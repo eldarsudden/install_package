@@ -122,6 +122,27 @@ Persistent repository settings, when requested, still run before all package
 operations. Install the RPM containing repository definitions in a separate,
 earlier invocation if those definitions are needed for persistent selection.
 
+Adjacent repository installs with the same effective `state` (`present` or
+`latest`) are combined into one DNF transaction after URL prioritization. Version
+pins remain attached to each package name, and the role-wide repository selection
+applies to the whole transaction. A local RPM, a removal, a different state, or a
+repeated package name starts a new group; operations are never merged across
+these boundaries. Duplicate entries are retained in separate transactions.
+
+For example, `curl` and `git` below share one transaction, while `vim` uses a
+separate transaction because its state differs:
+
+```yaml
+packages:
+  - curl
+  - git
+  - name: vim
+    state: latest
+```
+
+DNF resolves a group's dependencies together. If one package cannot be resolved,
+the group fails together instead of installing its earlier entries separately.
+
 A host-level `packages` list replaces a group-level list according to Ansible variable precedence. The merge option combines the resulting list with `packages_defaults`; it does not combine host and group lists.
 
 ### Package settings

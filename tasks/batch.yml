@@ -1,0 +1,8 @@
+---
+- name: Install adjacent repository packages
+  ansible.builtin.include_tasks: repo.yml
+  when: _install_package_batch['repo']
+
+- name: Manage individual package
+  ansible.builtin.include_tasks: package.yml
+  when: not _install_package_batch['repo']
